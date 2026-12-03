@@ -1,4 +1,4 @@
-import { AuthRetryableFetchError } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 import { createSupabaseAuthClient } from '../../src/app/authClient';
 import { fakeSupabaseAuth } from '../helpers/fakeSupabaseAuth';
 
@@ -42,6 +42,47 @@ describe('createSupabaseAuthClient', () => {
     emit('SIGNED_IN', stored);
     emit('SIGNED_OUT', null);
     expect(cb.mock.calls).toEqual([[true], [false]]);
+  });
+
+  describe('checkUser (APP-45: is the signed-in account still on the server?)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    beforeEach(() => vi.stubGlobal('navigator', { onLine: true }));
+
+    it('the server knows the user: ok', async () => {
+      const { db } = fakeSupabaseAuth({ stored });
+      expect(await createSupabaseAuthClient(db).checkUser()).toBe('ok');
+    });
+
+    it('the account was deleted (user_not_found): gone', async () => {
+      const { db, auth } = fakeSupabaseAuth({ stored });
+      auth.getUser.mockResolvedValueOnce({
+        data: { user: null },
+        error: new AuthApiError('User from sub claim in JWT does not exist', 403, 'user_not_found'),
+      });
+      expect(await createSupabaseAuthClient(db).checkUser()).toBe('gone');
+    });
+
+    it("the session was dropped (session_not_found): gone", async () => {
+      const { db, auth } = fakeSupabaseAuth({ stored });
+      auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthSessionMissingError() });
+      expect(await createSupabaseAuthClient(db).checkUser()).toBe('gone');
+    });
+
+    it("a network failure can't tell: unknown (stay signed in)", async () => {
+      const { db, auth } = fakeSupabaseAuth({ stored });
+      auth.getUser.mockResolvedValueOnce({
+        data: { user: null },
+        error: new AuthRetryableFetchError('Failed to fetch', 0),
+      });
+      expect(await createSupabaseAuthClient(db).checkUser()).toBe('unknown');
+    });
+
+    it("offline: unknown, without asking the server", async () => {
+      vi.stubGlobal('navigator', { onLine: false });
+      const { db, auth } = fakeSupabaseAuth({ stored });
+      expect(await createSupabaseAuthClient(db).checkUser()).toBe('unknown');
+      expect(auth.getUser).not.toHaveBeenCalled();
+    });
   });
 
   describe('signOut', () => {
