@@ -16,6 +16,7 @@ export function stubAuth(opts: { signedIn?: boolean; userId?: string; email?: st
       userId: signedIn ? (opts.userId ?? null) : null,
       email: signedIn ? (opts.email ?? null) : null,
     })),
+    checkUser: vi.fn<AuthClient['checkUser']>(async () => 'ok'),
     onAuthStateChange: vi.fn<AuthClient['onAuthStateChange']>((cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);

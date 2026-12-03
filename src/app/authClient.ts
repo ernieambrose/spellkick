@@ -1,4 +1,9 @@
-import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  isAuthSessionMissingError,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
 export interface AuthError {
@@ -14,6 +19,8 @@ export interface AuthClient {
   }): Promise<{ error: AuthError | null }>;
   verifyOtp(args: { email: string; token: string; type: 'email' }): Promise<{ error: AuthError | null }>;
   getSession(): Promise<{ signedIn: boolean; userId?: string | null; email?: string | null }>;
+  /** Asks the server whether the signed-in account still exists. 'unknown' when it can't tell. */
+  checkUser(): Promise<'ok' | 'gone' | 'unknown'>;
   onAuthStateChange(cb: (signedIn: boolean) => void): () => void; // returns unsubscribe
   signOut(opts?: { local?: boolean }): Promise<{ error: AuthError | null }>;
 }
@@ -52,6 +59,18 @@ export function createSupabaseAuthClient(db: SupabaseClient): AuthClient {
         data.session?.user ??
         (error && (isAuthRetryableFetchError(error) || offline()) ? await readStoredUser(db) : null);
       return { signedIn: !!user, userId: user?.id ?? null, email: user?.email ?? null };
+    },
+    async checkUser() {
+      // getSession only reads the token saved in this browser, which stays valid for up to an hour
+      // after the account is deleted (APP-45). getUser asks the server.
+      if (offline()) return 'unknown';
+      const { data, error } = await db.auth.getUser();
+      if (data.user) return 'ok';
+      if (isAuthSessionMissingError(error)) return 'gone';
+      if (isAuthApiError(error) && (error.code === 'user_not_found' || error.code === 'session_not_found')) {
+        return 'gone';
+      }
+      return 'unknown'; // network trouble or an unexpected error: don't sign anyone out over it
     },
     onAuthStateChange(cb) {
       // A null INITIAL_SESSION is what an offline failed refresh looks like; getSession decides that.

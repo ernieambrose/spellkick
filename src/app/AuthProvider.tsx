@@ -20,13 +20,31 @@ export function AuthProvider({ client: clientProp, children }: Props) {
     const unsubscribe = client.onAuthStateChange((signedIn) => {
       if (live) setStatus(signedIn ? 'signedIn' : 'signedOut');
     });
+    // The saved token outlives an account deleted elsewhere (APP-45), so ask the server too. This
+    // runs after the app is already showing, so starting up (and offline use) doesn't wait on it.
+    const signOutIfGone = async () => {
+      if ((await client.checkUser().catch(() => 'unknown')) !== 'gone' || !live) return;
+      await client.signOut({ local: true }); // the server already dropped this account's sessions
+      if (live) setStatus('signedOut');
+    };
     client.getSession().then(
-      ({ signedIn }) => live && setStatus(signedIn ? 'signedIn' : 'signedOut'),
+      ({ signedIn }) => {
+        if (!live) return;
+        setStatus(signedIn ? 'signedIn' : 'signedOut');
+        if (signedIn) void signOutIfGone();
+      },
       () => live && setStatus('signedOut'),
     );
+    // A tab left open: check again when it comes back into view.
+    const onVisible = async () => {
+      if (document.visibilityState !== 'visible') return;
+      if ((await client.getSession().catch(() => null))?.signedIn) void signOutIfGone();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       live = false;
       unsubscribe();
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [client]);
 

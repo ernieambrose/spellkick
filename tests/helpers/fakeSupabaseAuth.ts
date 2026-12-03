@@ -22,6 +22,11 @@ export function fakeSupabaseAuth(opts: { stored?: Session; offlineExpired?: bool
       }
       return { data: { session: opts.stored ?? null }, error: null };
     }),
+    // Asks the server; tests override it to mimic a deleted account or a network failure.
+    getUser: vi.fn(async (): Promise<{ data: { user: unknown }; error: Error | null }> => ({
+      data: { user: opts.stored?.user ?? null },
+      error: null,
+    })),
     onAuthStateChange: vi.fn((cb: Listener) => {
       listeners.add(cb);
       return { data: { subscription: { unsubscribe: () => listeners.delete(cb) } } };
