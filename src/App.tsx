@@ -15,6 +15,7 @@ import { ParentGate } from './screens/Parent/ParentGate';
 import { ParentHome } from './screens/Parent/ParentHome';
 import { ProfileEditor } from './screens/Parent/ProfileEditor';
 import { ProgressView } from './screens/Parent/ProgressView';
+import { PracticeTest } from './screens/PracticeTest/PracticeTest';
 import { Privacy } from './screens/Privacy/Privacy';
 import { Profiles } from './screens/Profiles/Profiles';
 import { SessionShell } from './screens/Session/SessionShell';
@@ -51,6 +52,7 @@ export default function App({ repo, authClient }: AppProps) {
                 <Route path="/profiles" element={<Profiles />} />
                 <Route path="/kid/:id" element={<KidRoute />}>
                   <Route index element={<KidHome />} />
+                  <Route path="play/test" element={<PracticeTest />} />
                   <Route path="play/:game" element={<SessionShell />} />
                   <Route path="awards" element={<Awards />} />
                 </Route>
