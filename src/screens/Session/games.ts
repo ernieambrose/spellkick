@@ -28,7 +28,10 @@ export interface GameProps {
   timerOn: boolean;
 }
 
-export const GAMES: Record<GameId, ComponentType<GameProps>> = {
+/** The games the shared session screen runs. The Practice Test has its own screen. */
+export type ShellGameId = Exclude<GameId, 'test'>;
+
+export const GAMES: Record<ShellGameId, ComponentType<GameProps>> = {
   scramble: Scramble,
   misspell: SpotMisspelling,
 };

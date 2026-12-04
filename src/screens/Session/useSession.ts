@@ -11,7 +11,8 @@ import { makeMisspelling } from '../../engine/misspell';
 import type { Rng } from '../../engine/rng';
 import { computeStats, scoreAnswer, starsFor } from '../../engine/scoring';
 import { makeScramble } from '../../engine/scramble';
-import { selectSessionWords, sessionSizeFor, type SessionWord } from '../../engine/selection';
+import { testWords } from '../../engine/practiceTest';
+import { currentList, selectSessionWords, sessionSizeFor, type SessionWord } from '../../engine/selection';
 import { computeStreak, localDate } from '../../engine/streak';
 import type { Attempt, AttemptKind, Award, GameId, Profile, Session, WordList } from '../../engine/types';
 import { normalizeWord } from '../../engine/words';
@@ -58,6 +59,8 @@ export interface SessionState {
   timerOn: boolean;
   allWords: string[]; // every word in the kid's lists, display casing
   fallbackWords: string[]; // grade words at the kid's generated level
+  list: WordList | null; // the Practice Test's list (null for other games, or with no lists)
+  finish(): void; // Practice Test only: end the session now. Other games end when the words run out.
 }
 
 interface Setup {
@@ -71,6 +74,7 @@ interface Setup {
   earned: Set<string>;
   allWords: string[];
   fallbackWords: string[];
+  list: WordList | null;
 }
 
 const EMPTY_SUMMARY: SessionSummary = {
@@ -124,17 +128,21 @@ async function loadSetup(
   // Read the stored profile so a level change from the last session is used.
   const profile = profiles.find((p) => p.id === id) ?? fallback;
   const allWords = uniqueWords(lists);
-  const usable = await usableFor(game, rng, allWords);
-  const words = selectSessionWords({
-    lists,
-    attempts: priorAttempts,
-    today: localDate(now),
-    generatedLevel: profile.generatedLevel,
-    size: sessionSizeFor(profile),
-    mode,
-    usable,
-    rng,
-  });
+  // The Practice Test asks every word of the next test, ignoring the words-per-practice setting.
+  const list = game === 'test' ? currentList(lists, localDate(now)) : null;
+  const words =
+    game === 'test'
+      ? testSessionWords(list, priorAttempts, rng)
+      : selectSessionWords({
+          lists,
+          attempts: priorAttempts,
+          today: localDate(now),
+          generatedLevel: profile.generatedLevel,
+          size: sessionSizeFor(profile),
+          mode,
+          usable: await usableFor(game, rng, allWords),
+          rng,
+        });
   return {
     profile,
     sessionId: crypto.randomUUID(),
@@ -146,7 +154,19 @@ async function loadSetup(
     earned: new Set(awards.map((a) => a.badgeId)),
     allWords,
     fallbackWords: GRADE_WORDS[String(clampLevel(profile.generatedLevel))] ?? [],
+    list,
   };
+}
+
+function testSessionWords(list: WordList | null, priorAttempts: Attempt[], rng: Rng): SessionWord[] {
+  if (!list) return [];
+  const states = summarize(priorAttempts);
+  return testWords(list, rng).map((word) => ({
+    word,
+    role: 'current',
+    listId: list.id,
+    state: states.get(normalizeWord(word)) ?? 'new',
+  }));
 }
 
 export function useSession(game: GameId, opts: SessionOptions = {}): SessionState {
@@ -161,6 +181,7 @@ export function useSession(game: GameId, opts: SessionOptions = {}): SessionStat
   const [error, setError] = useState<SessionError | null>(null);
   const [attempt, setAttempt] = useState(0); // bumped by retry()
   const [summary, setSummary] = useState<SessionSummary>(EMPTY_SUMMARY);
+  const [ended, setEnded] = useState(false); // Practice Test: the screen says when it's over
   const recorded = useRef<Attempt[]>([]);
   const score = useRef({ points: 0, stars: 0 });
   const finished = useRef(false);
@@ -186,7 +207,7 @@ export function useSession(game: GameId, opts: SessionOptions = {}): SessionStat
   const shownError: SessionError | null = error ?? (!activeProfile && profileFailed ? 'load' : null);
 
   const words = setup?.words ?? [];
-  const done = setup !== null && index >= words.length;
+  const done = setup !== null && (game === 'test' ? ended : index >= words.length);
   const current = setup && !done ? words[index] : undefined;
 
   const record = useCallback(
@@ -218,6 +239,9 @@ export function useSession(game: GameId, opts: SessionOptions = {}): SessionStat
 
   const next = useCallback(() => setIndex((i) => i + 1), []);
   const skip = next; // a skipped word leaves no attempt
+  const finish = useCallback(() => {
+    if (game === 'test') setEnded(true);
+  }, [game]);
 
   useEffect(() => {
     if (!done || !setup || finished.current) return;
@@ -301,5 +325,7 @@ export function useSession(game: GameId, opts: SessionOptions = {}): SessionStat
     timerOn: setup?.profile.timerOn ?? false,
     allWords: setup?.allWords ?? [],
     fallbackWords: setup?.fallbackWords ?? [],
+    list: setup?.list ?? null,
+    finish,
   };
 }
