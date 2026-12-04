@@ -129,6 +129,32 @@ describe('KidHome', () => {
     expect(screen.getByRole('link', { name: /Awards/ })).toHaveAttribute('href', `/kid/${felix.id}/awards`);
   });
 
+  it('shows Practice Test after Spot the Misspelling when there is a list and a voice', async () => {
+    mockSpeech();
+    await renderKid(list());
+    const nav = within(await screen.findByRole('navigation', { name: 'Games' }));
+    expect(nav.getAllByRole('link').map((l) => l.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      '🔀 Scramble',
+      '🔍 Spot the Misspelling',
+      '📝 Practice Test',
+      '➕ Practice extra words',
+    ]);
+    expect(nav.getByRole('link', { name: /Practice Test/ })).toHaveAttribute('href', `/kid/${felix.id}/play/test`);
+  });
+
+  it('hides Practice Test without speech', async () => {
+    await renderKid(list());
+    await screen.findByRole('navigation', { name: 'Games' });
+    expect(screen.queryByRole('link', { name: /Practice Test/ })).toBeNull();
+  });
+
+  it('hides Practice Test with no lists', async () => {
+    mockSpeech();
+    await renderKid();
+    await screen.findByRole('navigation', { name: 'Games' });
+    expect(screen.queryByRole('link', { name: /Practice Test/ })).toBeNull();
+  });
+
   it('plays a whole session from home to the done screen', async () => {
     const user = userEvent.setup();
     const repo = await renderKid();

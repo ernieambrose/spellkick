@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useActiveProfile } from '../../app/profileContext';
 import { useRepo } from '../../app/repoContext';
+import { speechSupported } from '../../app/speech';
 import { ProgressBar } from '../../components/ProgressBar';
 import { type PillTone, WordPill } from '../../components/WordPill';
 import { summarize } from '../../engine/mastery';
@@ -120,6 +121,12 @@ export function KidHome() {
         <Link to={`${base}/play/misspell`} className={`${gameButton} bg-primary text-white`}>
           <span aria-hidden>🔍</span> Spot the Misspelling
         </Link>
+        {/* The Practice Test says each word aloud, so it needs a voice and a list. */}
+        {speechSupported() && lists.length > 0 && (
+          <Link to={`${base}/play/test`} className={`${gameButton} bg-primary text-white`}>
+            <span aria-hidden>📝</span> Practice Test
+          </Link>
+        )}
         <Link to={`${base}/play/scramble?mode=extra`} className={`${gameButton} bg-white text-primary`}>
           <span aria-hidden>➕</span> Practice extra words
         </Link>
