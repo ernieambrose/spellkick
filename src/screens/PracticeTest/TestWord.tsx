@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { speak, speechSupported } from '../../app/speech';
 import { MAX_HINTS, nextHint, spelledRight } from '../../engine/practiceTest';
 
@@ -9,31 +9,51 @@ type Status = 'typing' | 'right' | 'wrong' | 'reveal';
 
 interface Props {
   word: string;
-  speakOnMount: boolean; // false when the tap that showed this word already said it
+  speakOnMount: boolean; // false when the tap that showed the first word already said it
   retry: boolean; // this word already had a Check (so a right answer is "You got it!")
   onCheck(right: boolean, hinted: boolean): void; // every Check
   onNext(): void; // after the success flash, or after the reveal
 }
 
-/** One Practice Test word: hear it, type it with no letters shown. The parent keys it per word. */
+/**
+ * One Practice Test word at a time: hear it, type it with no letters shown. The parent changes
+ * `word` in place rather than remounting, so the same text box (and the iPad keyboard) stays up.
+ */
 export function TestWord({ word, speakOnMount, retry, onCheck, onNext }: Props) {
   const [typed, setTyped] = useState('');
   const [locked, setLocked] = useState(''); // hinted start of the word; can't be deleted
   const [hintsUsed, setHintsUsed] = useState(0);
   const [status, setStatus] = useState<Status>('typing');
   const [checked, setChecked] = useState(retry);
+  const [shownWord, setShownWord] = useState(word);
+  if (word !== shownWord) {
+    // A new word: start fresh (React's "reset state when a prop changes" pattern).
+    setShownWord(word);
+    setTyped('');
+    setLocked('');
+    setHintsUsed(0);
+    setStatus('typing');
+    setChecked(retry);
+  }
   const busy = useRef(false); // guards a double tap before the re-render disables Check
   const timers = useRef<number[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const canSpeak = speechSupported();
+  const spokenFor = useRef(speakOnMount ? null : word); // the word already said aloud
 
   useEffect(() => {
-    if (speakOnMount) speak(word);
-  }, [speakOnMount, word]);
+    if (spokenFor.current === word) return; // also keeps StrictMode's second run quiet
+    spokenFor.current = word;
+    speak(word);
+  }, [word]);
+
+  useEffect(() => {
+    busy.current = false;
+  }, [word]);
 
   useEffect(() => {
     if (status === 'typing') input.current?.focus();
-  }, [status]);
+  }, [status, word]);
 
   useEffect(() => () => timers.current.forEach((t) => clearTimeout(t)), []);
 
@@ -76,6 +96,9 @@ export function TestWord({ word, speakOnMount, retry, onCheck, onNext }: Props) 
     setHintsUsed(hintsUsed + 1);
   }
 
+  // Keep focus in the box when a button is tapped, so the iPad keyboard doesn't close.
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
+
   const pill = 'min-h-12 rounded-full px-6 text-lg font-semibold transition active:scale-95 disabled:opacity-40';
 
   return (
@@ -87,8 +110,8 @@ export function TestWord({ word, speakOnMount, retry, onCheck, onNext }: Props) 
           ref={input}
           aria-label="Type the word"
           value={typed}
-          onChange={(e) => setTyped(e.target.value.startsWith(locked) ? e.target.value : locked)}
-          disabled={!typing}
+          onChange={(e) => typing && setTyped(e.target.value.startsWith(locked) ? e.target.value : locked)}
+          readOnly={!typing} // not disabled: disabling blurs the box and closes the iPad keyboard
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
@@ -125,13 +148,14 @@ export function TestWord({ word, speakOnMount, retry, onCheck, onNext }: Props) 
 
       <div className="flex flex-wrap justify-center gap-3">
         {canSpeak && (
-          <button type="button" onClick={() => speak(word)} className={`${pill} bg-review-bg text-review-text`}>
+          <button type="button" onMouseDown={keepFocus} onClick={() => speak(word)} className={`${pill} bg-review-bg text-review-text`}>
             <span aria-hidden="true">🔊 </span>Hear it
           </button>
         )}
         <button
           type="button"
           disabled={!typing || hintsUsed >= MAX_HINTS}
+          onMouseDown={keepFocus}
           onClick={hint}
           className={`${pill} bg-tricky-bg text-tricky-text`}
         >

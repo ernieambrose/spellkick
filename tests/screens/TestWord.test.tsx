@@ -134,4 +134,35 @@ describe('TestWord', () => {
     expect(box).toHaveAttribute('autocapitalize', 'off');
     expect(box).toHaveAttribute('spellcheck', 'false');
   });
+
+  // iPad: a disabled or replaced box closes the on-screen keyboard, and Safari won't reopen it
+  // without a tap. So one box stays mounted and focusable for the whole round.
+  it('keeps the same box, focused, when the next word arrives', () => {
+    const speak = mockSpeech();
+    const { rerender } = render(<TestWord {...props} word="because" />);
+    const first = screen.getByRole('textbox', { name: 'Type the word' });
+    typeAndCheck('because');
+    rerender(<TestWord {...props} word="said" />);
+    const box = screen.getByRole('textbox', { name: 'Type the word' });
+    expect(box).toBe(first);
+    expect(box).toHaveValue('');
+    expect(box).toHaveFocus();
+    expect(speak.mock.calls.at(-1)![0]).toMatchObject({ text: 'said' });
+    expect(screen.queryByText('Great job!')).toBeNull();
+    expect(screen.getByRole('button', { name: /Hint/ })).toBeEnabled();
+  });
+
+  it('the box stays enabled (read-only) while the result shows, so the keyboard stays up', () => {
+    render(<TestWord {...props} word="because" />);
+    typeAndCheck('becuase');
+    const box = screen.getByRole('textbox', { name: 'Type the word' });
+    expect(box).toBeEnabled();
+    expect(box).toHaveAttribute('readonly');
+  });
+
+  it('Hint and Hear it do not take focus from the box', () => {
+    render(<TestWord {...props} word="because" />);
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: /Hint/ }))).toBe(false); // default prevented
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: /Hear it/ }))).toBe(false);
+  });
 });

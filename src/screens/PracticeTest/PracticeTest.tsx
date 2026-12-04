@@ -137,7 +137,7 @@ function TestFlow({ home, list, words, record, finish }: FlowProps) {
       {playing && (
         <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
           <TestWord
-            key={`${phase}-${index}`}
+            key={phase} // one box per round; see TestWord
             word={word}
             speakOnMount={index > 0}
             retry={state.tried}

@@ -145,6 +145,16 @@ describe('Practice Test', () => {
     expect(WORDS).toContain(spoken());
   });
 
+  it('uses one box for the whole test, so the iPad keyboard stays open', async () => {
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start test' }));
+    const first = box();
+    answer(spoken());
+    wait(600);
+    expect(screen.getByText('2 of 3')).toBeInTheDocument();
+    expect(box()).toBe(first);
+  });
+
   it('no lists: says so, saves nothing', async () => {
     const repo = await open(false);
     expect(await screen.findByText('No spelling list yet. Ask a grown-up to add one.')).toBeInTheDocument();
