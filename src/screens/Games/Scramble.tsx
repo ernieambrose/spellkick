@@ -5,7 +5,7 @@ import { speak, speechSupported } from '../../app/speech';
 import { LetterTiles } from '../../components/LetterTiles';
 import { loadDictionary } from '../../engine/dictionary';
 import { seededRng } from '../../engine/rng';
-import { makeScramble } from '../../engine/scramble';
+import { makeScramble, usedTiles } from '../../engine/scramble';
 import type { GameProps } from '../Session/games';
 
 const SUCCESS_MS = 600;
@@ -198,7 +198,14 @@ export function Scramble({ word, onResult, onSkip, seed }: GameProps & { seed?: 
               Starts with <span className="font-bold text-primary">{prefix}</span>
             </p>
           )}
-          <p className="text-2xl font-bold tracking-widest text-review-text">{tiles.join(' ')}</p>
+          <div role="group" aria-label="Scrambled letters" className="flex flex-wrap justify-center gap-3 text-2xl font-bold">
+            {usedTiles(tiles, typed).map((used, i) => (
+              <span key={i} className={used ? 'text-slate-400 line-through' : 'text-review-text'}>
+                {tiles[i]}
+                {used && <span className="sr-only"> used</span>}
+              </span>
+            ))}
+          </div>
           <input
             ref={input}
             aria-label="Type the word"

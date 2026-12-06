@@ -1,6 +1,6 @@
 import { seededRng } from '../../src/engine/rng';
 import { containsBlocked } from '../../src/engine/safety';
-import { makeScramble } from '../../src/engine/scramble';
+import { makeScramble, usedTiles } from '../../src/engine/scramble';
 
 describe('makeScramble', () => {
   const rng = seededRng(1);
@@ -24,4 +24,26 @@ describe('makeScramble', () => {
   });
   it('is deterministic for a seed', () =>
     expect(makeScramble('separate', seededRng(7))).toBe(makeScramble('separate', seededRng(7))));
+});
+
+describe('usedTiles', () => {
+  const tiles = [...'SNECYSERA']; // a scramble of NECESSARY
+  it('each typed letter uses the first unused matching tile, ignoring case', () => {
+    expect(usedTiles(tiles, 'ne')).toEqual([false, true, true, false, false, false, false, false, false]);
+  });
+  it('repeated letters use separate tiles', () => {
+    const used = usedTiles(tiles, 'ss');
+    expect(used.filter(Boolean)).toHaveLength(2);
+    expect(used[0]).toBe(true);
+    expect(used[5]).toBe(true);
+  });
+  it('letters not left in the puzzle use nothing', () => {
+    expect(usedTiles(tiles, 'zzz').some(Boolean)).toBe(false);
+    expect(usedTiles(tiles, 'sss').filter(Boolean)).toHaveLength(2); // only two S tiles
+  });
+  it('skips spaces, hyphens and apostrophes', () => {
+    expect(usedTiles([...'TNOD'], 'don’t')).toEqual([true, true, true, true]);
+    expect(usedTiles([...'TNOD'], "d-o n'")).toEqual([false, true, true, true]);
+  });
+  it('nothing typed: nothing used', () => expect(usedTiles(tiles, '').some(Boolean)).toBe(false));
 });

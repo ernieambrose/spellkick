@@ -16,3 +16,16 @@ export function makeScramble(word: string, rng: Rng, maxTries = 50): string | nu
   }
   return null;
 }
+
+/**
+ * Which scrambled tiles the typed text has used up. Each typed letter (case ignored; spaces,
+ * hyphens and apostrophes skipped) uses the first unused tile with that letter.
+ */
+export function usedTiles(tiles: string[], typed: string): boolean[] {
+  const used = tiles.map(() => false);
+  for (const ch of typed.toUpperCase().replace(/[\s'’-]/g, '')) {
+    const i = tiles.findIndex((t, k) => t === ch && !used[k]);
+    if (i >= 0) used[i] = true;
+  }
+  return used;
+}
