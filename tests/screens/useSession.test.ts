@@ -168,3 +168,72 @@ describe('useSession session length', () => {
     expect(hook.result.current.words).toHaveLength(15);
   });
 });
+
+describe('the practice test', () => {
+  const testList = (id: string, testDate: string | null, words: string[]): WordList => ({
+    id,
+    profileId: felix.id,
+    name: id,
+    testDate,
+    source: 'school',
+    author: null,
+    words,
+    createdAt: '2026-10-20T12:00:00.000Z',
+  });
+  const twentyThree = Array.from({ length: 23 }, (_, i) => `word${String.fromCharCode(97 + i)}`);
+  const seedOneList = async (repo: Repo) => {
+    await repo.saveList(testList('next', '2026-10-30', ['because', 'said', 'laugh']));
+  };
+
+  async function setupTest(seed: (repo: Repo) => Promise<void> = async () => {}) {
+    const repo = createMemoryRepo();
+    await repo.saveProfile(felix);
+    await seed(repo);
+    const hook = renderHook(() => useSession('test', { rng: seededRng(7), now }), { wrapper: wrapper(repo) });
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    return { repo, hook };
+  }
+
+  it('asks every unique word of the next upcoming test, whatever the session size', async () => {
+    const { hook } = await setupTest(async (repo) => {
+      await repo.saveList(testList('next', '2026-10-30', [...twentyThree, 'Friend', 'friend']));
+      await repo.saveList(testList('later', '2026-11-06', ['zebra']));
+    });
+    const s = hook.result.current;
+    expect(s.words).toHaveLength(24); // 23 + one 'friend'
+    expect(s.words.every((w) => w.role === 'current' && w.listId === 'next')).toBe(true);
+    expect(s.list?.id).toBe('next');
+  });
+
+  it('is not done until finish(), then saves one test session', async () => {
+    const { repo, hook } = await setupTest(seedOneList);
+    for (let i = 0; i < 3; i++) act(() => hook.result.current.next()); // running out of words doesn't end it
+    expect(hook.result.current.done).toBe(false);
+    act(() => hook.result.current.record({ word: hook.result.current.words[0].word, kind: 'clean', ms: null }));
+    act(() => hook.result.current.finish());
+    await waitFor(() => expect(hook.result.current.done).toBe(true));
+    const sessions = await repo.listSessions(felix.id);
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ game: 'test', mode: 'normal', points: 10 }); // clean, no timer bonus with ms null
+  });
+
+  it('no lists: no words, not done, nothing saved', async () => {
+    const { repo, hook } = await setupTest();
+    expect(hook.result.current).toMatchObject({ words: [], list: null, done: false });
+    expect(await repo.listSessions(felix.id)).toHaveLength(0);
+  });
+
+  it('leaving mid-test keeps first tries and saves no session', async () => {
+    const { repo, hook } = await setupTest(seedOneList);
+    act(() => hook.result.current.record({ word: hook.result.current.words[0].word, kind: 'miss', ms: null }));
+    hook.unmount();
+    await waitFor(async () => expect(await repo.listAttempts(felix.id)).toHaveLength(1));
+    expect(await repo.listSessions(felix.id)).toHaveLength(0);
+  });
+
+  it('finish() does nothing for other games', async () => {
+    const { hook } = await setup();
+    act(() => hook.result.current.finish());
+    expect(hook.result.current.done).toBe(false);
+  });
+});

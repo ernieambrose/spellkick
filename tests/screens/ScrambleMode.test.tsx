@@ -104,3 +104,30 @@ describe('Scramble: remembers tap or type per kid', () => {
     expect(input()).toBeInTheDocument();
   });
 });
+
+describe('Scramble typing mode: used letters', () => {
+  // Text of each scrambled letter; a used one reads "N used".
+  const shown = () => [...screen.getByRole('group', { name: 'Scrambled letters' }).children].map((c) => c.textContent);
+  const used = () => shown().filter((t) => t?.endsWith(' used'));
+
+  it('greys out the letters already typed, and frees them on delete', () => {
+    mount('kid-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+    expect(shown()).toHaveLength(9);
+    expect(used()).toEqual([]);
+    fireEvent.change(input()!, { target: { value: 'n' } });
+    expect(used()).toEqual(['N used']);
+    fireEvent.change(input()!, { target: { value: 'nes' } });
+    expect(used()).toEqual(expect.arrayContaining(['N used', 'E used', 'S used']));
+    expect(used()).toHaveLength(3);
+    fireEvent.change(input()!, { target: { value: '' } });
+    expect(used()).toEqual([]);
+  });
+
+  it('hinted letters count as used', () => {
+    mount('kid-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    expect(used()).toEqual(['N used']);
+  });
+});

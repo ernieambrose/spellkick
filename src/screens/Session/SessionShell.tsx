@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ProgressBar } from '../../components/ProgressBar';
 import { Timer } from '../../components/Timer';
-import type { GameId } from '../../engine/types';
-import { GAMES, type GameResult } from './games';
+import { GAMES, type GameResult, type ShellGameId } from './games';
 import { SessionDone } from './SessionDone';
 import { useSession } from './useSession';
 
-const isGame = (g: string | undefined): g is GameId => g === 'scramble' || g === 'misspell';
+const isGame = (g: string | undefined): g is ShellGameId => g === 'scramble' || g === 'misspell';
 
 // /kid/:id/play/:game[?mode=extra]. "Play again" remounts the session with a fresh set of words.
 export function SessionShell() {
@@ -28,7 +27,7 @@ export function SessionShell() {
 
 interface RunProps {
   kidId: string;
-  game: GameId;
+  game: ShellGameId;
   mode: 'normal' | 'extra';
   onPlayAgain(): void;
 }

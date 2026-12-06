@@ -1,5 +1,5 @@
 export type AttemptKind = 'clean' | 'hinted' | 'miss' | 'practice';
-export type GameId = 'scramble' | 'misspell';
+export type GameId = 'scramble' | 'misspell' | 'test';
 export type WordState = 'new' | 'learning' | 'tricky' | 'mastered';
 export type Theme = 'default' | 'skate' | 'fishing' | 'art';
 export type ListSource = 'school' | 'parent' | 'teacher' | 'other';
