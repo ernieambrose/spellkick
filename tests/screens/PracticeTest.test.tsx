@@ -3,6 +3,7 @@ import App from '../../src/App';
 import { createMemoryRepo } from '../../src/data/memoryRepo';
 import type { Profile } from '../../src/engine/types';
 import { stubAuth } from '../helpers/auth';
+import { typeLetters } from '../helpers/typing';
 
 // The Practice Test through the real app: route, session, recording, results, done screen.
 const felix: Profile = {
@@ -52,7 +53,7 @@ let speak: ReturnType<typeof mockSpeech>;
 const spoken = () => speak.mock.calls.at(-1)![0].text as string;
 const box = () => screen.getByRole('textbox', { name: 'Type the word' });
 function answer(value: string) {
-  fireEvent.change(box(), { target: { value } });
+  typeLetters(box(), value);
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
 }
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));

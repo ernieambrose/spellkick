@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { speak, speechSupported } from '../../app/speech';
+import { oneKeystroke } from '../../engine/keystroke';
 import { MAX_HINTS, nextHint, spelledRight } from '../../engine/practiceTest';
 
 export const SUCCESS_MS = 600; // "Great job!" shows this long before the next word
@@ -110,7 +111,10 @@ export function TestWord({ word, speakOnMount, retry, onCheck, onNext }: Props) 
           ref={input}
           aria-label="Type the word"
           value={typed}
-          onChange={(e) => typing && setTyped(e.target.value.startsWith(locked) ? e.target.value : locked)}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (typing && oneKeystroke(typed, v)) setTyped(v.startsWith(locked) ? v : locked); // see oneKeystroke
+          }}
           readOnly={!typing} // not disabled: disabling blurs the box and closes the iPad keyboard
           autoCapitalize="off"
           autoCorrect="off"

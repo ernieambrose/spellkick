@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { ProfileContext, type ActiveProfile } from '../../src/app/profileContext';
 import type { SessionWord } from '../../src/engine/selection';
 import { Scramble } from '../../src/screens/Games/Scramble';
+import { typeLetters } from '../helpers/typing';
 
 const sessionWord = (word: string): SessionWord => ({ word, role: 'current', listId: 'list-1', state: 'new' });
 
@@ -117,7 +118,7 @@ describe('Scramble typing mode: used letters', () => {
     expect(used()).toEqual([]);
     fireEvent.change(input()!, { target: { value: 'n' } });
     expect(used()).toEqual(['N used']);
-    fireEvent.change(input()!, { target: { value: 'nes' } });
+    typeLetters(input()!, 'nes');
     expect(used()).toEqual(expect.arrayContaining(['N used', 'E used', 'S used']));
     expect(used()).toHaveLength(3);
     fireEvent.change(input()!, { target: { value: '' } });
@@ -129,5 +130,16 @@ describe('Scramble typing mode: used letters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
     expect(used()).toEqual(['N used']);
+  });
+});
+
+describe('Scramble typing mode: dictation', () => {
+  it('ignores a whole word dropped in at once, and takes letters one at a time', () => {
+    mount('kid-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
+    fireEvent.change(input()!, { target: { value: 'necessary' } });
+    expect(input()).toHaveValue('');
+    typeLetters(input()!, 'nec');
+    expect(input()).toHaveValue('nec');
   });
 });
