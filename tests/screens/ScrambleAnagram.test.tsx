@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { SessionWord } from '../../src/engine/selection';
 import { Scramble } from '../../src/screens/Games/Scramble';
+import { typeLetters } from '../helpers/typing';
 
 const dict = vi.hoisted(() => ({ load: (): Promise<Set<string>> => Promise.resolve(new Set(['heart', 'earth'])) }));
 vi.mock('../../src/engine/dictionary', () => ({ loadDictionary: () => dict.load() }));
@@ -18,7 +19,7 @@ async function setup() {
 }
 
 function typeAnswer(text: string) {
-  fireEvent.change(screen.getByLabelText('Type the word'), { target: { value: text } });
+  typeLetters(screen.getByLabelText('Type the word'), text);
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
 }
 

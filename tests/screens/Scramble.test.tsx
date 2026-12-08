@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SessionWord } from '../../src/engine/selection';
 import { Scramble } from '../../src/screens/Games/Scramble';
+import { typeLetters } from '../helpers/typing';
 
 function sessionWord(word: string): SessionWord {
   return { word, role: 'current', listId: 'list-1', state: 'new' };
@@ -188,7 +189,7 @@ describe('Scramble', () => {
     expect(input).toHaveAttribute('autocapitalize', 'off');
     expect(input).toHaveAttribute('autocorrect', 'off');
     expect(input).toHaveAttribute('spellcheck', 'false');
-    fireEvent.change(input, { target: { value: 'Necessary' } });
+    typeLetters(input, 'Necessary');
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     act(() => vi.advanceTimersByTime(600));
     expect(onResult).toHaveBeenCalledExactlyOnceWith({ kind: 'clean' });
@@ -198,7 +199,7 @@ describe('Scramble', () => {
     const { onResult } = setup("don't");
     fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
     const input = screen.getByRole('textbox', { name: 'Type the word' });
-    fireEvent.change(input, { target: { value: 'dont' } });
+    typeLetters(input, 'dont');
     fireEvent.submit(input);
     act(() => vi.advanceTimersByTime(600));
     expect(onResult).toHaveBeenCalledExactlyOnceWith({ kind: 'clean' });
@@ -208,10 +209,10 @@ describe('Scramble', () => {
     const { onResult } = setup('necessary');
     fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
     const input = screen.getByRole('textbox', { name: 'Type the word' });
-    fireEvent.change(input, { target: { value: 'neccesary' } });
+    typeLetters(input, 'neccesary');
     fireEvent.submit(input);
     expect(input).toHaveValue('');
-    fireEvent.change(input, { target: { value: 'nesesary' } });
+    typeLetters(input, 'nesesary');
     fireEvent.submit(input);
     act(() => vi.advanceTimersByTime(2000));
     expect(onResult).toHaveBeenCalledExactlyOnceWith({ kind: 'miss' });
@@ -262,7 +263,7 @@ describe('Scramble', () => {
       setup('necessary');
       fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
       const input = screen.getByRole('textbox', { name: 'Type the word' });
-      fireEvent.change(input, { target: { value: 'ne' } });
+      typeLetters(input, 'ne');
       fireEvent.click(hintButton());
       expect(input).toHaveValue('NEC');
       expect(screen.getByText('NEC')).toBeInTheDocument(); // "Starts with" line
@@ -297,7 +298,7 @@ describe('Scramble', () => {
       const { onResult } = setup('necessary');
       fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
       const input = screen.getByRole('textbox', { name: 'Type the word' });
-      fireEvent.change(input, { target: { value: 'ne' } });
+      typeLetters(input, 'ne');
       fireEvent.click(hintButton());
       const checkBtn = screen.getByRole('button', { name: 'Check' });
       expect(checkBtn).toBeDisabled();
@@ -312,7 +313,7 @@ describe('Scramble', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
       const input = screen.getByRole('textbox', { name: 'Type the word' });
       fireEvent.click(hintButton()); // locks N
-      fireEvent.change(input, { target: { value: 'Nzzzzzzzz' } });
+      typeLetters(input, 'Nzzzzzzzz');
       fireEvent.click(screen.getByRole('button', { name: 'Check' }));
       expect(input).toHaveValue('N');
       expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled();

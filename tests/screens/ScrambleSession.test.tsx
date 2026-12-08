@@ -3,6 +3,7 @@ import App from '../../src/App';
 import { createMemoryRepo } from '../../src/data/memoryRepo';
 import type { Profile } from '../../src/engine/types';
 import { stubAuth } from '../helpers/auth';
+import { typeLetters } from '../helpers/typing';
 
 // The real Scramble, mounted by the session shell through the game registry.
 const felix: Profile = {
@@ -44,7 +45,7 @@ it('plays one word of a real Scramble session and records a clean attempt', asyn
   expect(matches).toHaveLength(1);
 
   fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Type the word' }), { target: { value: matches[0] } });
+  typeLetters(screen.getByRole('textbox', { name: 'Type the word' }), matches[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
   expect(screen.getByText(/Great job/)).toBeInTheDocument();
 

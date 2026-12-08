@@ -4,6 +4,7 @@ import { readScrambleMode, writeScrambleMode } from '../../app/scrambleMode';
 import { speak, speechSupported } from '../../app/speech';
 import { LetterTiles } from '../../components/LetterTiles';
 import { loadDictionary } from '../../engine/dictionary';
+import { oneKeystroke } from '../../engine/keystroke';
 import { seededRng } from '../../engine/rng';
 import { makeScramble, usedTiles } from '../../engine/scramble';
 import type { GameProps } from '../Session/games';
@@ -210,7 +211,10 @@ export function Scramble({ word, onResult, onSkip, seed }: GameProps & { seed?: 
             ref={input}
             aria-label="Type the word"
             value={typed}
-            onChange={(e) => setTyped(letters(e.target.value).startsWith(prefix) ? e.target.value : prefix)}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (oneKeystroke(typed, v)) setTyped(letters(v).startsWith(prefix) ? v : prefix); // see oneKeystroke
+            }}
             disabled={!playing}
             autoCapitalize="off"
             autoCorrect="off"

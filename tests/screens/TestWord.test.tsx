@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { TestWord } from '../../src/screens/PracticeTest/TestWord';
+import { typeLetters } from '../helpers/typing';
 
 function mockSpeech() {
   const speak = vi.fn();
@@ -19,7 +20,7 @@ function mockSpeech() {
 }
 
 function typeAndCheck(value: string) {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Type the word' }), { target: { value } });
+  typeLetters(screen.getByRole('textbox', { name: 'Type the word' }), value);
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
 }
 
@@ -164,5 +165,22 @@ describe('TestWord', () => {
     render(<TestWord {...props} word="because" />);
     expect(fireEvent.mouseDown(screen.getByRole('button', { name: /Hint/ }))).toBe(false); // default prevented
     expect(fireEvent.mouseDown(screen.getByRole('button', { name: /Hear it/ }))).toBe(false);
+  });
+});
+
+describe('TestWord: dictation', () => {
+  const box = () => screen.getByRole('textbox', { name: 'Type the word' });
+  it('ignores a whole word dropped in at once, so dictation cannot answer', () => {
+    render(<TestWord word="because" {...props} />);
+    fireEvent.change(box(), { target: { value: 'because' } });
+    expect(box()).toHaveValue('');
+    fireEvent.change(box(), { target: { value: 'b' } });
+    fireEvent.change(box(), { target: { value: 'b ecause' } });
+    expect(box()).toHaveValue('b');
+  });
+  it('still takes letters typed one at a time', () => {
+    render(<TestWord word="because" {...props} />);
+    typeLetters(box(), 'because');
+    expect(box()).toHaveValue('because');
   });
 });
